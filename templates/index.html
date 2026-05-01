@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>易算 · 六爻占卜</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --gold: #C8A45C;
+            --gold-light: #E8D5A3;
+            --gold-dark: #8B6914;
+            --bg-dark: #1A1410;
+            --bg-panel: #2A221C;
+            --bg-card: #342B24;
+            --text: #E8E0D0;
+            --text-dim: #A09080;
+            --red: #B84A3A;
+            --green: #4A8B5C;
+            --yang: #E8D5A3;
+            --yin: #8B6914;
+        }
+        
+        body {
+            font-family: 'Noto Serif SC', 'SimSun', serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(ellipse at 20% 50%, rgba(200, 164, 92, 0.05) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 50%, rgba(200, 164, 92, 0.05) 0%, transparent 50%);
+        }
+        
+        /* ===== 顶部装饰 ===== */
+        .header {
+            text-align: center;
+            padding: 40px 20px 20px;
+            position: relative;
+        }
+        .header::after {
+            content: '☰  ☷  ☲  ☵  ☳  ☴  ☱  ☶';
+            display: block;
+            font-size: 18px;
+            color: var(--gold-dark);
+            letter-spacing: 8px;
+            margin-top: 8px;
+            opacity: 0.4;
+        }
+        .logo {
+            font-size: 42px;
+            font-weight: 900;
+            color: var(--gold);
+            letter-spacing: 12px;
+            text-shadow: 0 2px 20px rgba(200, 164, 92, 0.3);
+        }
+        .logo span {
+            font-size: 16px;
+            letter-spacing: 4px;
+            color: var(--text-dim);
+            display: block;
+            margin-top: 4px;
+            font-weight: 400;
+        }
+        .subtitle {
+            font-size: 14px;
+            color: var(--text-dim);
+            margin-top: 12px;
+            letter-spacing: 2px;
+        }
+        
+        /* ===== 容器 ===== */
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 0 20px 60px;
+        }
+        
+        /* ===== 卡片通用 ===== */
+        .card {
+            background: var(--bg-panel);
+            border: 1px solid rgba(200, 164, 92, 0.15);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+        .card-title {
+            font-size: 16px;
+            color: var(--gold);
+            letter-spacing: 4px;
+            margin-bottom: 16px;
+            font-weight: 600;
+            text-align: center;
+        }
+        
+        /* ===== 问题输入区 ===== */
+        .question-area {
+            text-align: center;
+        }
+        .question-hint {
+            font-size: 14px;
+            color: var(--text-dim);
+            margin-bottom: 16px;
+            line-height: 1.6;
+        }
+        .question-input {
+            width: 100%;
+            padding: 14px 18px;
+            background: var(--bg-card);
+            border: 1px solid rgba(200, 164, 92, 0.2);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 16px;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .question-input:focus {
+            border-color: var(--gold);
+        }
+        .question-input::placeholder {
+            color: var(--text-dim);
+            opacity: 0.5;
+        }
+        
+        /* ===== 摇卦按钮 ===== */
+        .divine-btn {
+            display: inline-block;
+            margin-top: 20px;
+            padding: 16px 48px;
+            background: linear-gradient(135deg, var(--gold-dark), var(--gold));
+            color: var(--bg-dark);
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 6px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+        .divine-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(200, 164, 92, 0.3);
+        }
+        .divine-btn:active {
+            transform: translateY(0);
+        }
+        .divine-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .divine-btn .btn-sub {
+            display: block;
+            font-size: 12px;
+            letter-spacing: 2px;
+            font-weight: 400;
+            margin-top: 4px;
+            opacity: 0.7;
+        }
+        
+        /* ===== 摇卦动画 ===== */
+        .toss-animation {
+            text-align: center;
+            padding: 40px 0;
+            display: none;
+        }
+        .toss-animation.active {
+            display: block;
+        }
+        .coin-container {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .coin {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--gold-light), var(--gold));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 900;
+            color: var(--bg-dark);
+            animation: coinFlip 1.5s ease-in-out infinite;
+            box-shadow: 0 4px 20px rgba(200, 164, 92, 0.4);
+        }
+        .coin:nth-child(2) { animation-delay: 0.2s; }
+        .coin:nth-child(3) { animation-delay: 0.4s; }
+        
+        @keyframes coinFlip {
+            0%, 100% { transform: rotateY(0deg); }
+            25% { transform: rotateY(180deg); }
+            50% { transform: rotateY(360deg); }
+            75% { transform: rotateY(540deg); }
+        }
+        
+        .toss-status {
+            color: var(--gold);
+            font-size: 15px;
+            letter-spacing: 4px;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+        
+        /* ===== 结果区域 ===== */
+        .result-area {
+            display: none;
+        }
+        .result-area.active {
+            display: block;
+        }
+        
+        /* ===== 卦象展示 ===== */
+        .hexagram-display {
+            text-align: center;
+            padding: 24px;
+            background: var(--bg-card);
+            border-radius: 10px;
+            margin-bottom: 16px;
+            border: 1px solid rgba(200, 164, 92, 0.1);
+        }
+        .hexagram-name {
+            font-size: 28px;
+            font-weight: 900;
+            color: var(--gold);
+            letter-spacing: 4px;
+            margin-bottom: 2px;
+        }
+        .hexagram-sub {
+            font-size: 14px;
+            color: var(--text-dim);
+            margin-bottom: 16px;
+        }
+        
+        /* 六爻图 */
+        .yao-chart {
+            display: inline-flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 16px 0;
+        }
+        .yao-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .yao-label {
+            font-size: 12px;
+            color: var(--text-dim);
+            min-width: 28px;
+            text-align: right;
+        }
+        .yao-line {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .yao-line .yang {
+            width: 48px;
+            height: 6px;
+            background: var(--yang);
+            border-radius: 3px;
+        }
+        .yao-line .yin {
+            display: flex;
+            gap: 8px;
+        }
+        .yao-line .yin span {
+            width: 20px;
+            height: 6px;
+            background: var(--yin);
+            border-radius: 3px;
+        }
+        .yao-line .changing-mark {
+            font-size: 14px;
+            animation: glow 1.5s ease-in-out infinite;
+        }
+        @keyframes glow {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+        .yao-text {
+            font-size: 13px;
+            color: var(--text-dim);
+            margin-left: 4px;
+        }
+        
+        /* ===== 变卦 ===== */
+        .change-info {
+            background: rgba(200, 164, 92, 0.08);
+            border: 1px dashed rgba(200, 164, 92, 0.25);
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+            margin-top: 12px;
+        }
+        .change-info .arrow {
+            font-size: 24px;
+            color: var(--gold);
+            margin: 8px 0;
+        }
+        .change-info .bian-name {
+            font-size: 20px;
+            color: var(--gold-light);
+            font-weight: 600;
+        }
+        
+        /* ===== 经典卦辞 ===== */
+        .classic-text {
+            background: rgba(139, 105, 20, 0.1);
+            border-left: 3px solid var(--gold-dark);
+            padding: 16px 20px;
+            margin: 16px 0;
+            border-radius: 0 8px 8px 0;
+            font-size: 14px;
+            line-height: 1.8;
+            color: var(--text-dim);
+        }
+        .classic-text .label {
+            color: var(--gold);
+            font-weight: 600;
+            font-size: 13px;
+            letter-spacing: 2px;
+        }
+        
+        /* ===== AI解读 ===== */
+        .interpretation {
+            line-height: 1.9;
+            font-size: 15px;
+        }
+        .interpretation h3, .interpretation strong {
+            color: var(--gold);
+            font-weight: 700;
+        }
+        .interpretation h3 {
+            font-size: 17px;
+            margin-top: 24px;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+            border-bottom: 1px solid rgba(200, 164, 92, 0.15);
+            padding-bottom: 6px;
+        }
+        .interpretation p {
+            margin-bottom: 12px;
+            text-indent: 2em;
+        }
+        .interpretation ul, .interpretation ol {
+            padding-left: 2em;
+            margin-bottom: 12px;
+        }
+        .interpretation li {
+            margin-bottom: 6px;
+        }
+        
+        /* ===== 重新占卜 ===== */
+        .redo-area {
+            text-align: center;
+            margin-top: 24px;
+        }
+        .redo-btn {
+            padding: 12px 36px;
+            background: transparent;
+            border: 1px solid var(--gold-dark);
+            color: var(--gold);
+            font-size: 14px;
+            letter-spacing: 4px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.3s;
+        }
+        .redo-btn:hover {
+            background: rgba(200, 164, 92, 0.1);
+            border-color: var(--gold);
+        }
+        
+        /* ===== 加载状态 ===== */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 24px;
+        }
+        .loading.active { display: block; }
+        .loading-text {
+            color: var(--gold);
+            font-size: 14px;
+            letter-spacing: 2px;
+            margin-top: 12px;
+        }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(200, 164, 92, 0.15);
+            border-top-color: var(--gold);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* ===== 错误提示 ===== */
+        .error-msg {
+            background: rgba(184, 74, 58, 0.15);
+            border: 1px solid rgba(184, 74, 58, 0.3);
+            border-radius: 8px;
+            padding: 16px;
+            color: #D4887A;
+            font-size: 14px;
+            text-align: center;
+            display: none;
+            margin-top: 12px;
+        }
+        .error-msg.active { display: block; }
+        
+        /* ===== 页脚 ===== */
+        .footer {
+            text-align: center;
+            padding: 40px 20px;
+            font-size: 12px;
+            color: var(--text-dim);
+            letter-spacing: 2px;
+            opacity: 0.5;
+        }
+        
+        /* ===== 响应式 ===== */
+        @media (max-width: 500px) {
+            .logo { font-size: 30px; letter-spacing: 8px; }
+            .card { padding: 20px; }
+            .divine-btn { padding: 14px 32px; font-size: 16px; }
+            .hexagram-name { font-size: 24px; }
+            .yao-line .yang { width: 36px; }
+            .yao-line .yin span { width: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="logo">易 算<span>YI SUAN</span></div>
+    <div class="subtitle">六爻起卦 · AI 解卦 · 周易智慧</div>
+</div>
+
+<div class="container">
+    
+    <!-- 问题输入区 -->
+    <div class="card question-area" id="questionCard">
+        <div class="card-title">✦ 心诚则灵 ✦</div>
+        <div class="question-hint">
+            心中默念你所求之事，然后输入问题
+        </div>
+        <input type="text" class="question-input" id="questionInput" 
+               placeholder="例如：这次面试能否成功？近期工作运势如何？感情发展？"
+               maxlength="100"
+               onkeydown="if(event.key==='Enter') startDivination()">
+        <br>
+        <button class="divine-btn" id="divineBtn" onclick="startDivination()">
+            摇 卦
+            <span class="btn-sub">• 抛三枚硬币，六次成一卦 •</span>
+        </button>
+    </div>
+    
+    <!-- 摇卦动画 -->
+    <div class="card toss-animation" id="tossAnimation">
+        <div class="coin-container">
+            <div class="coin">⚘</div>
+            <div class="coin">⚘</div>
+            <div class="coin">⚘</div>
+        </div>
+        <div class="toss-status">— 摇卦中，请心诚 —</div>
+    </div>
+    
+    <!-- 结果区域 -->
+    <div class="result-area" id="resultArea">
+        <!-- 卦象 -->
+        <div class="card">
+            <div class="hexagram-display">
+                <div class="hexagram-name" id="guaName"></div>
+                <div class="hexagram-sub" id="guaSub"></div>
+                <div class="yao-chart" id="yaoChart"></div>
+            </div>
+            
+            <div class="classic-text" id="guaClassic"></div>
+            
+            <div id="changeInfo" class="change-info" style="display:none;">
+                <div>⚡ 动爻 <span id="changePos"></span> ⚡</div>
+                <div class="arrow">⬇ 变卦 ⬇</div>
+                <div class="bian-name" id="bianGuaName"></div>
+            </div>
+        </div>
+        
+        <!-- AI解读 -->
+        <div class="card">
+            <div class="card-title">✦ 卦象解读 ✦</div>
+            <div class="loading" id="loadingAI">
+                <div class="spinner"></div>
+                <div class="loading-text">大师正在解卦...</div>
+            </div>
+            <div class="interpretation" id="aiInterpretation"></div>
+        </div>
+        
+        <!-- 重新占卜 -->
+        <div class="redo-area">
+            <button class="redo-btn" onclick="resetAll()">⟳ 再占一卦</button>
+        </div>
+    </div>
+    
+    <!-- 错误提示 -->
+    <div class="error-msg" id="errorMsg"></div>
+</div>
+
+<div class="footer">
+    易算 · 以诚感通 · 卦象示人 · 事在人为
+</div>
+
+<script>
+let isDivining = false;
+
+function startDivination() {
+    if (isDivining) return;
+    
+    const question = document.getElementById('questionInput').value.trim();
+    if (!question) {
+        showError('请先输入你想问的事情');
+        return;
+    }
+    
+    isDivining = true;
+    hideError();
+    
+    // 显示摇卦动画
+    document.getElementById('questionCard').style.display = 'none';
+    document.getElementById('tossAnimation').classList.add('active');
+    document.getElementById('resultArea').classList.remove('active');
+    
+    // 摇卦动画跑2.5秒，然后发请求
+    setTimeout(() => {
+        fetchDivination(question);
+    }, 2500);
+}
+
+function fetchDivination(question) {
+    document.getElementById('tossAnimation').classList.remove('active');
+    document.getElementById('resultArea').classList.add('active');
+    document.getElementById('loadingAI').classList.add('active');
+    document.getElementById('aiInterpretation').innerHTML = '';
+    
+    fetch('/api/divination', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: question })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (!data.success) {
+            showError(data.error || '起卦失败，请重试');
+            isDivining = false;
+            return;
+        }
+        displayResult(data);
+    })
+    .catch(err => {
+        showError('网络错误：' + err.message);
+        isDivining = false;
+    });
+}
+
+function displayResult(data) {
+    // 卦名
+    document.getElementById('guaName').textContent = data.ben_gua;
+    document.getElementById('guaSub').textContent = 
+        '上 ' + data.upper_trigram + ' · 下 ' + data.lower_trigram + 
+        ' ｜ ' + (data.has_changing ? '有动爻' : '六爻皆静');
+    
+    // 绘制六爻（从上往下/从下往上？传统显示是从下往上，但显示时上卦在上）
+    const yaoChart = document.getElementById('yaoChart');
+    yaoChart.innerHTML = '';
+    
+    // 爻从下到上排列（position 1-6），显示时上卦在上
+    const yaoResults = data.yao_results; // [1=最下, 6=最上]
+    for (let i = yaoResults.length - 1; i >= 0; i--) {
+        const r = yaoResults[i];
+        const row = document.createElement('div');
+        row.className = 'yao-row';
+        
+        const label = document.createElement('span');
+        label.className = 'yao-label';
+        const posNames = {6: '上九/上六', 5: '九五/六五', 4: '九四/六四', 3: '九三/六三', 2: '九二/六二', 1: '初九/初六'};
+        label.textContent = posNames[r.position] || r.position + '爻';
+        
+        const line = document.createElement('div');
+        line.className = 'yao-line';
+        
+        if (r.yin_yang === '阳') {
+            const yang = document.createElement('div');
+            yang.className = 'yang';
+            line.appendChild(yang);
+        } else {
+            const yin = document.createElement('div');
+            yin.className = 'yin';
+            yin.innerHTML = '<span></span><span></span>';
+            line.appendChild(yin);
+        }
+        
+        if (r.is_changing) {
+            const mark = document.createElement('span');
+            mark.className = 'changing-mark';
+            mark.textContent = ' ✦';
+            mark.style.color = '#E8D5A3';
+            line.appendChild(mark);
+        }
+        
+        // 爻辞
+        const text = document.createElement('span');
+        text.className = 'yao-text';
+        const lineIdx = r.position - 1;
+        if (data.ben_lines && data.ben_lines[lineIdx]) {
+            text.textContent = data.ben_lines[lineIdx];
+        }
+        
+        row.appendChild(label);
+        row.appendChild(line);
+        row.appendChild(text);
+        yaoChart.appendChild(row);
+    }
+    
+    // 经典卦辞
+    const classic = document.getElementById('guaClassic');
+    let classicHtml = '<div class="label">📜 卦辞</div>';
+    classicHtml += '「' + (data.ben_judgment || '无') + '」';
+    if (data.ben_image) {
+        classicHtml += '<br><br><div class="label">🖋 象传</div>';
+        classicHtml += '「' + data.ben_image + '」';
+    }
+    if (data.ben_summary) {
+        classicHtml += '<br><br><div class="label" style="color:var(--text-dim)">📖 释义</div>';
+        classicHtml += data.ben_summary;
+    }
+    classic.innerHTML = classicHtml;
+    
+    // 变卦
+    const changeInfo = document.getElementById('changeInfo');
+    if (data.has_changing && data.bian_gua) {
+        changeInfo.style.display = 'block';
+        document.getElementById('changePos').textContent = 
+            data.changing_yao_positions.map(p => p + '爻').join('、');
+        document.getElementById('bianGuaName').textContent = data.bian_gua;
+        
+        let bianHtml = '<br><div class="label">📜 变卦卦辞</div>';
+        bianHtml += '「' + (data.bian_judgment || '无') + '」';
+        if (data.bian_image) {
+            bianHtml += '<br><br><div class="label">🖋 变卦象传</div>';
+            bianHtml += '「' + data.bian_image + '」';
+        }
+        if (data.bian_summary) {
+            bianHtml += '<br><br><div class="label">📖 变卦释义</div>';
+            bianHtml += data.bian_summary;
+        }
+        // 追加到classic后面
+        const extra = document.createElement('div');
+        extra.className = 'classic-text';
+        extra.style.marginTop = '12px';
+        extra.innerHTML = bianHtml;
+        classic.parentNode.appendChild(extra);
+    }
+    
+    // AI解读
+    document.getElementById('loadingAI').classList.remove('active');
+    const interp = document.getElementById('aiInterpretation');
+    
+    if (data.interpretation && !data.interpretation.startsWith('【抱歉')) {
+        // 格式化AI输出 - 将markdown转为简单HTML
+        let html = data.interpretation
+            .replace(/### (.*)/g, '<h3>$1</h3>')
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\n\n/g, '</p><p>')
+            .replace(/\n/g, '<br>');
+        interp.innerHTML = '<p>' + html + '</p>';
+    } else {
+        interp.innerHTML = '<p style="color:var(--text-dim);text-align:center;">' + 
+            (data.interpretation || '解读暂不可用，请参考上方卦辞自行参悟。') + '</p>';
+    }
+    
+    isDivining = false;
+}
+
+function resetAll() {
+    document.getElementById('resultArea').classList.remove('active');
+    document.getElementById('questionCard').style.display = 'block';
+    document.getElementById('questionInput').value = '';
+    document.getElementById('questionInput').focus();
+    document.getElementById('aiInterpretation').innerHTML = '';
+    document.getElementById('loadingAI').classList.remove('active');
+    document.getElementById('changeInfo').style.display = 'none';
+    hideError();
+    
+    // 移除额外的classic-text块
+    const extras = document.querySelectorAll('.classic-text.extra');
+    extras.forEach(e => e.remove());
+}
+
+function showError(msg) {
+    const el = document.getElementById('errorMsg');
+    el.textContent = msg;
+    el.classList.add('active');
+}
+
+function hideError() {
+    document.getElementById('errorMsg').classList.remove('active');
+}
+</script>
+
+</body>
+</html>
